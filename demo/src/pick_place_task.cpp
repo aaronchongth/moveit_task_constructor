@@ -81,9 +81,12 @@ moveit_msgs::msg::CollisionObject createObject(const pick_place_task_demo::Param
 	object.id = params.object_name;
 	object.header.frame_id = params.object_reference_frame;
 	object.primitives.resize(1);
-	object.primitives[0].type = shape_msgs::msg::SolidPrimitive::CYLINDER;
-	object.primitives[0].dimensions = { params.object_dimensions.at(0), params.object_dimensions.at(1) };
-	pose.position.z += 0.5 * params.object_dimensions[0];
+	object.primitives[0].type = shape_msgs::msg::SolidPrimitive::BOX;
+	object.primitives[0].dimensions = { params.object_dimensions.at(0), params.object_dimensions.at(1), params.object_dimensions.at(2) };
+	pose.position.z += 0.5 * params.object_dimensions[2];
+	// object.primitives[0].type = shape_msgs::msg::SolidPrimitive::CYLINDER;
+	// object.primitives[0].dimensions = { params.object_dimensions.at(0), params.object_dimensions.at(1) };
+	// pose.position.z += 0.5 * params.object_dimensions[0];
 	object.primitive_poses.push_back(pose);
 	return object;
 }
@@ -223,6 +226,7 @@ bool PickPlaceTask::init(const rclcpp::Node::SharedPtr& node, const pick_place_t
 			stage->setPreGraspPose(params.hand_open_pose);
 			stage->setObject(params.object_name);  // object to sample grasps for
 			stage->setAngleDelta(M_PI / 12);
+			stage->setRotationAxis({1, 0, 0});
 			stage->setMonitoredStage(initial_state_ptr);  // hook into successful initial-phase solutions
 
 			// Compute IK for sampled grasp poses
@@ -261,20 +265,20 @@ bool PickPlaceTask::init(const rclcpp::Node::SharedPtr& node, const pick_place_t
 		}
 
 		/****************************************************
-  .... *               Attach Object                      *
-		 ***************************************************/
-		{
-			auto stage = std::make_unique<stages::ModifyPlanningScene>("attach object");
-			stage->attachObject(params.object_name, params.hand_frame);  // attach object to hand_frame_
-			grasp->insert(std::move(stage));
-		}
-
-		/****************************************************
   .... *               Allow collision (object support)   *
 		 ***************************************************/
 		{
 			auto stage = std::make_unique<stages::ModifyPlanningScene>("allow collision (object,support)");
 			stage->allowCollisions({ params.object_name }, { params.surface_link }, true);
+			grasp->insert(std::move(stage));
+		}
+
+		/****************************************************
+  .... *               Attach Object                      *
+		 ***************************************************/
+		{
+			auto stage = std::make_unique<stages::ModifyPlanningScene>("attach object");
+			stage->attachObject(params.object_name, params.hand_frame);  // attach object to hand_frame_
 			grasp->insert(std::move(stage));
 		}
 
@@ -368,7 +372,8 @@ bool PickPlaceTask::init(const rclcpp::Node::SharedPtr& node, const pick_place_t
 			geometry_msgs::msg::PoseStamped p;
 			p.header.frame_id = params.object_reference_frame;
 			p.pose = vectorToPose(params.place_pose);
-			p.pose.position.z += 0.5 * params.object_dimensions[0] + params.place_surface_offset;
+			p.pose.position.z += 0.5 * params.object_dimensions[2] + params.place_surface_offset;
+			// p.pose.position.z += 0.5 * params.object_dimensions[0] + params.place_surface_offset;
 			stage->setPose(p);
 			stage->setMonitoredStage(pick_stage_ptr);  // hook into successful pick solutions
 
@@ -472,5 +477,13 @@ bool PickPlaceTask::execute() {
 	}
 
 	return true;
+}
+
+bool PickPlaceTask::publishSolution() {
+	if (!task_->solutions().empty()) {
+		task_->introspection().publishSolution(*task_->solutions().front());
+		return true;
+	}
+	return false;
 }
 }  // namespace moveit_task_constructor_demo

@@ -29,7 +29,8 @@ pick_place_task_demo:
   object_dimensions:
     type: double_array
     validation:
-      fixed_size<>: [2]
+      # fixed_size<>: [2]
+      fixed_size<>: [3]
   object_pose:
     type: double_array
     validation:

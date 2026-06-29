@@ -62,6 +62,7 @@ int main(int argc, char** argv) {
 
 	if (pick_place_task.plan(params.max_solutions)) {
 		RCLCPP_INFO(LOGGER, "Planning succeded");
+		pick_place_task.publishSolution();
 		if (params.execute) {
 			pick_place_task.execute();
 			RCLCPP_INFO(LOGGER, "Execution complete");

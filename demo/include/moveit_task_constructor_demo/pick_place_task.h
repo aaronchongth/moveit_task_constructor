@@ -79,6 +79,8 @@ public:
 
 	bool execute();
 
+	bool publishSolution();
+
 private:
 	std::string task_name_;
 	moveit::task_constructor::TaskPtr task_;
